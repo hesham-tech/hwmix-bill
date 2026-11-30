@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="canAny(PERMISSIONS.ACTIVITY_LOGS_VIEW_ALL, PERMISSIONS.ACTIVITY_LOGS_VIEW_CHILDREN, PERMISSIONS.ACTIVITY_LOGS_VIEW_SELF)"
+    v-if="canReadLogs"
     class="activity-log-page"
   >
     <div v-if="!hideHeader" class="page-header mb-2">
@@ -174,10 +174,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { usePermissions } from '@/composables/usePermissions';
 import { PERMISSIONS } from '@/config/permissions';
-import { useApi } from '@/composables/useApi';
+import { fetchActivityLogs } from '../services/activityLogs';
+import { useUserStore } from '@/stores/user';
+import { useBranchStore } from '@/stores/branch';
 import AppDataTable from '@/components/common/AppDataTable.vue';
 import { formatDate as globalFormatDate, formatTime } from '@/utils/formatters';
 
@@ -186,9 +188,12 @@ const props = defineProps({
   hideHeader: { type: Boolean, default: false }
 });
 
-const { can, canAny } = usePermissions();
-
-const api = useApi(props.userId ? `/api/activity-logs/user/${props.userId}` : '/api/activity-logs');
+const { canAny } = usePermissions();
+const userStore = useUserStore();
+const branchStore = useBranchStore();
+const canReadLogs = computed(() => canAny(PERMISSIONS.ACTIVITY_LOGS_VIEW_ALL, PERMISSIONS.ACTIVITY_LOGS_VIEW_CHILDREN, PERMISSIONS.ACTIVITY_LOGS_VIEW_SELF));
+let requestSequence = 0;
+let pendingRequest;
 
 const logs = ref([]);
 const loading = ref(false);
@@ -338,26 +343,37 @@ watch(search, () => {
 });
 
 const loadData = async () => {
+  const sequence = ++requestSequence;
+  pendingRequest?.abort();
+  if (!canReadLogs.value) {
+    logs.value = []; total.value = 0; loading.value = false;
+    detailsDialog.value = false; selectedLog.value = null;
+    return;
+  }
+  pendingRequest = new AbortController();
   loading.value = true;
   try {
-    const response = await api.get(
-      {
-        page: page.value,
-        per_page: itemsPerPage.value,
-        search: search.value,
-      },
-      { showLoading: false }
-    );
-
-    // After standardization, response is { status, message, data, total }
+    const response = await fetchActivityLogs(props.userId, {
+      page: page.value, per_page: itemsPerPage.value, search: search.value,
+    }, pendingRequest.signal);
+    if (sequence !== requestSequence || !canReadLogs.value) return;
     logs.value = response.data || [];
     total.value = response.total || 0;
   } catch (error) {
-    console.error('Error loading activity logs:', error);
+    if (sequence !== requestSequence) return;
+    logs.value = []; total.value = 0;
+    detailsDialog.value = false; selectedLog.value = null;
   } finally {
-    loading.value = false;
+    if (sequence === requestSequence) loading.value = false;
   }
 };
+
+watch([() => props.userId, () => userStore.currentUser?.active_company_id, () => branchStore.activeBranchId, canReadLogs], () => {
+  logs.value = []; total.value = 0; page.value = 1;
+  detailsDialog.value = false; selectedLog.value = null;
+  loadData();
+}, { flush: 'sync' });
+onUnmounted(() => { requestSequence++; pendingRequest?.abort(); });
 
 const showDetails = item => {
   selectedLog.value = item;
