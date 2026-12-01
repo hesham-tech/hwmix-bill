@@ -193,7 +193,7 @@
                           variant="tonal"
                           color="primary"
                           class="rounded-pill px-2 font-weight-bold shadow-sm"
-                          :disabled="!productData.name || !hasActiveAiAccounts || isGeneratingAiDesc"
+                          :disabled="!productData.name || !canGenerateAiText || isGeneratingAiDesc"
                           :loading="isGeneratingAiDesc"
                           @click="generateAiDescription"
                         >
@@ -203,7 +203,7 @@
                       </div>
                     </template>
                     <span>
-                      <template v-if="!hasActiveAiAccounts">يرجى إضافة ربط مفتاح API في منصة الذكاء الاصطناعي أولاً</template>
+                      <template v-if="!canGenerateAiText">{{ aiAccessMessage }}</template>
                       <template v-else-if="!productData.name">يرجى كتابة اسم المنتج أولاً لتشغيل الذكاء الاصطناعي</template>
                       <template v-else>انقر لتوليد وصف تسويقي احترافي للمنتج باستخدام الذكاء الاصطناعي</template>
                     </span>
@@ -520,23 +520,12 @@ import ProductMediaManager from './ProductMediaManager.vue';
 import { useUserStore } from '@/stores/user';
 import notificationManager from '@/services/notificationManager';
 import apiClient from '@/api/axios.config';
-import { fetchAiAccounts } from '@/modules/ai-platform/services/aiPlatformService';
+import { useProductAiAccess } from '../composables/useProductAiAccess';
 
-const hasActiveAiAccounts = ref(false);
 const isGeneratingAiDesc = ref(false);
 
-const checkAiAccountsStatus = async () => {
-  try {
-    const res = await fetchAiAccounts();
-    const accounts = res.data?.data || res.data || [];
-    hasActiveAiAccounts.value = Array.isArray(accounts) && accounts.some(a => a.is_active);
-  } catch (e) {
-    hasActiveAiAccounts.value = false;
-  }
-};
-
 const generateAiDescription = async () => {
-  if (!productData.value.name || !hasActiveAiAccounts.value) return;
+  if (!productData.value.name || !canGenerateAiText.value) return;
 
   isGeneratingAiDesc.value = true;
   try {
@@ -631,14 +620,17 @@ const generateAiDescription = async () => {
       },
     });
 
-    const text = res.data?.data?.result || res.data?.data || res.data?.message;
+    if (res.data?.success !== true) {
+      throw new Error(res.data?.message || 'تعذر توليد وصف المنتج.');
+    }
+    const text = res.data?.data?.result;
     if (text && typeof text === 'string') {
       productData.value.desc = text;
       notificationManager.success('تم توليد وصف المنتج بالذكاء الاصطناعي بنجاح ✨');
     }
   } catch (error) {
     console.error('Failed to generate AI description:', error);
-    notificationManager.error(error.response?.data?.message || 'حدث خطأ أثناء توليد الوصف بالذكاء الاصطناعي');
+    notificationManager.error(error.response?.data?.message || error.message || 'حدث خطأ أثناء توليد الوصف بالذكاء الاصطناعي');
   } finally {
     isGeneratingAiDesc.value = false;
   }
@@ -664,6 +656,9 @@ const emit = defineEmits(['success', 'cancel']);
 const router = useRouter();
 const productStore = useProductStore();
 const userStore = useUserStore();
+const { canGenerateAiText, aiAccessMessage } = useProductAiAccess(
+  () => userStore.currentUser?.active_company_id
+);
 const { saveProduct, fetchProduct, fetchUnits } = productStore;
 const { units } = storeToRefs(productStore);
 
@@ -1289,8 +1284,6 @@ onMounted(async () => {
     }
   }
 
-  // Check AI Platform connection status
-  checkAiAccountsStatus();
 });
 
 onUnmounted(() => {

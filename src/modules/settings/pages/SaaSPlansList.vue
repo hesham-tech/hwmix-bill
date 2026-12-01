@@ -348,6 +348,15 @@
               </v-col>
               <v-col cols="12" md="6">
                 <v-switch
+                  v-model="featuresData.ai_text_generation"
+                  color="primary"
+                  label="توليد النصوص ووصف المنتجات بالذكاء الاصطناعي"
+                  inset
+                  density="compact"
+                />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-switch
                   v-model="featuresData.mail_settings"
                   color="primary"
                   label="إلى حد ما إعدادات خادم البريد المخصص للشركة"
@@ -718,6 +727,7 @@ const featuresData = ref({
   store_publish: false,
   export_import: false,
   mail_settings: false,
+  ai_text_generation: false,
   warehouses_multi: false,
   installment_system: false,
   activity_logs: false,
@@ -844,6 +854,7 @@ const handleCreate = () => {
     store_publish: false,
     export_import: false,
     mail_settings: false,
+    ai_text_generation: false,
     warehouses_multi: false,
     installment_system: false,
     activity_logs: false,
@@ -895,6 +906,7 @@ const handleEdit = item => {
     store_publish: !!feats.store_publish,
     export_import: !!feats.export_import,
     mail_settings: !!feats.mail_settings,
+    ai_text_generation: !!feats.ai_text_generation,
     warehouses_multi: !!feats.warehouses_multi,
     installment_system: !!feats.installment_system,
     activity_logs: !!feats.activity_logs,
@@ -922,13 +934,14 @@ const handleSave = async () => {
 
   const finalFeatures = {
     ...featuresData.value,
-    flags: {...(featuresData.value.flags || {}), ...Object.fromEntries(['payment_gateways','custom_watermark','store_publish','export_import','mail_settings','warehouses_multi','installment_system','activity_logs','reports_advanced'].map(key=>[key,!!featuresData.value[key]]))},
+    flags: {...(featuresData.value.flags || {}), ...Object.fromEntries(['payment_gateways','custom_watermark','store_publish','export_import','ai_text_generation','mail_settings','warehouses_multi','installment_system','activity_logs','reports_advanced'].map(key=>[key,!!featuresData.value[key]]))},
     store_policy: Object.fromEntries(Object.entries(featuresData.value.store_policy || {}).filter(([,value]) => value != null)),
     payment_gateways: !!featuresData.value.payment_gateways,
     custom_watermark: !!featuresData.value.custom_watermark,
     store_publish: !!featuresData.value.store_publish,
     export_import: !!featuresData.value.export_import,
     mail_settings: !!featuresData.value.mail_settings,
+    ai_text_generation: !!featuresData.value.ai_text_generation,
     warehouses_multi: !!featuresData.value.warehouses_multi,
     installment_system: !!featuresData.value.installment_system,
     activity_logs: !!featuresData.value.activity_logs,
