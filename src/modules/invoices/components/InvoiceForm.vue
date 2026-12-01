@@ -370,7 +370,7 @@ const handleQuickProductSave = product => {
       requires_stock: product.require_stock,
     };
     item.unit_price = getItemPrice(item);
-    addItem(item);
+    itemsList.value?.selectProductForConfirmation(item);
   } else if (product) {
     // Fallback for simple product structure if any
     const item = {
@@ -388,7 +388,7 @@ const handleQuickProductSave = product => {
       requires_stock: product.require_stock,
     };
     item.unit_price = getItemPrice(item);
-    addItem(item);
+    itemsList.value?.selectProductForConfirmation(item);
   }
   isQuickAddProductOpen.value = false;
 };

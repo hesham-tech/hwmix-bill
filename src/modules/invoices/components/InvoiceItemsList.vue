@@ -207,6 +207,16 @@
         <div class="input-row" :class="{ 'input-row--active': !!inlineItem }">
           <!-- حقل البحث عن المنتج -->
           <div class="col-item input-row__search">
+            <v-btn
+              class="create-product-btn order-last flex-shrink-0"
+              icon="ri-add-line"
+              size="small"
+              variant="tonal"
+              color="primary"
+              aria-label="إنشاء منتج جديد"
+              title="إنشاء منتج جديد"
+              @click="$emit('create-product', '')"
+            />
             <ProductSelector
               ref="productSelectorRef"
               :warehouse-id="warehouseId"
@@ -294,7 +304,7 @@
             </span>
             <v-btn color="primary" size="small" variant="flat" class="add-btn px-2" :disabled="!inlineItem" @click="commitInlineItem">
               <v-icon icon="ri-add-line" size="16" />
-              <span class="d-none d-md-inline ms-1 text-xxs font-weight-bold">إضافة</span>
+              <span class="d-none d-md-inline ms-1 text-xxs font-weight-bold">إضافة للفاتورة</span>
             </v-btn>
           </div>
 
@@ -591,7 +601,14 @@ function revealItem(item, focus = false) {
     if (focus) row.querySelector('[data-item-details]')?.focus({ preventScroll: true });
   });
 }
-defineExpose({ revealItem });
+defineExpose({ revealItem, selectProductForConfirmation });
+
+async function selectProductForConfirmation(item) {
+  if (!item) return;
+  if (isPhone.value) isAddOpen.value = true;
+  await nextTick();
+  onProductSelected(item);
+}
 const emit = defineEmits(['update:taxInclusive', 'add', 'calculate', 'remove', 'create-product']);
 
 // ── Refs ──
@@ -895,8 +912,16 @@ const updateQuantity = (item, val) => {
 }
 
 .input-row__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: 1 1 0;
   min-width: 200px;
+}
+
+.input-row__search > .create-product-btn {
+  width: 32px;
+  min-width: 32px;
 }
 
 /* إجبار ProductSelector على ألا يبدو عملاقًا جدًا، لكن الحاوية نفسها تتمدد لتضمن المحاذاة */
