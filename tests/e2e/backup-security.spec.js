@@ -8,7 +8,10 @@ async function fixture(page, superAdmin) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => { sessionStorage.setItem('token', 'fixture-backup-session'); localStorage.setItem('guidance_enabled', 'false'); });
-  await page.route('**/*', route => ['GET', 'HEAD'].includes(route.request().method()) ? route.continue() : route.abort());
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    return ['localhost', '127.0.0.1'].includes(url.hostname) && ['GET', 'HEAD'].includes(route.request().method()) ? route.continue() : route.abort();
+  });
   await page.route('**/api/**', route => route.abort());
   await page.route('**/api/v1/**', async route => {
     const req = route.request(); const path = new URL(req.url()).pathname;
@@ -31,6 +34,8 @@ async function fixture(page, superAdmin) {
       } else if (path.endsWith('/1/restore')) {
         expect(req.headers()['x-backup-confirmation-token']).toBe('fixture-restore-confirmation');
         expect(req.postDataJSON()).toEqual({ token: 'fixture-secondary' });
+        expect(req.headers()['x-idempotency-key']).toBeUndefined();
+        expect(req.headers()['idempotency-key']).toBeUndefined();
         return route.fulfill({ status: 403, json: { message: 'رمز الاستعادة غير صحيح.' } });
       } else if (path.endsWith('/backups')) data = [{ id: 1, filename: 'fixture.zip', status: 'success', type: 'manual', size_bytes: 17, completed_at: '2026-01-01' }];
     }

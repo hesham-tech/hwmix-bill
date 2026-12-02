@@ -2,6 +2,7 @@ import axios from 'axios';
 import notificationManager from '@/services/notificationManager';
 import router from '@/router';
 import { createRequestCache } from './requestCache';
+import { applyIdempotencyHeaders } from './idempotencyHeaders';
 
 // Preventing multiple 401 notices
 let last401Time = 0;
@@ -80,12 +81,8 @@ apiClient.interceptors.request.use(
       // Silent fail if stores are not ready
     }
 
-    // Add Idempotency Key for mutation requests
-    const isMutation = ['post', 'put', 'patch', 'delete'].includes(config.method.toLowerCase());
-    if (isMutation && !config.headers['X-Idempotency-Key']) {
-      // Simple UUID-like generator
-      config.headers['X-Idempotency-Key'] = crypto.randomUUID();
-    }
+    // Keep both protocol names compatible; a retry retains the original attempt key.
+    applyIdempotencyHeaders(config);
 
     // لو FormData، خلي axios يحدد content-type تلقائياً
     if (config.data instanceof FormData) {

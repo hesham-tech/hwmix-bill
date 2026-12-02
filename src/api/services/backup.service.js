@@ -90,6 +90,8 @@ class BackupService extends BaseService {
     try {
       const confirmation = await this.confirmPassword(id, 'restore', password);
       const response = await apiClient.post(`${this.resource}/${id}/restore`, { token }, {
+        // Restoring the database can erase its own request ledger; use the existing confirmed workflow.
+        skipIdempotency: true,
         headers: { 'X-Backup-Confirmation-Token': confirmation },
         handleErrorsLocally: true,
       });

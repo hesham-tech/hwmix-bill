@@ -38,6 +38,6 @@ describe('backup password confirmation contract', () => {
       .mockResolvedValueOnce({ data: { status: true, data: null } });
     await backupService.restore(7, 'fixture-secondary', 'fixture-password');
     expect(apiClient.post).toHaveBeenNthCalledWith(1, 'backups/confirm-password', { backup_id: 7, action: 'restore', password: 'fixture-password' }, { handleErrorsLocally: true });
-    expect(apiClient.post).toHaveBeenNthCalledWith(2, 'backups/7/restore', { token: 'fixture-secondary' }, { headers: { 'X-Backup-Confirmation-Token': 'fixture-restore-confirmation' }, handleErrorsLocally: true });
+    expect(apiClient.post).toHaveBeenNthCalledWith(2, 'backups/7/restore', { token: 'fixture-secondary' }, { skipIdempotency: true, headers: { 'X-Backup-Confirmation-Token': 'fixture-restore-confirmation' }, handleErrorsLocally: true });
   });
 });
