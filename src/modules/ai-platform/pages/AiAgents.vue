@@ -336,7 +336,7 @@ export default {
     
     openEditDialog(item) {
       this.isEditing = true;
-      this.editedItem = Object.assign({}, item);
+      this.editedItem = Object.assign({}, item, { name: item.name ?? item.label ?? '' });
       this.dialog = true;
     },
     

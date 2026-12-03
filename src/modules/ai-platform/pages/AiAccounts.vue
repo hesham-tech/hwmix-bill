@@ -86,7 +86,7 @@
       <template #item.label="{ item }">
         <div class="d-flex align-center gap-2">
           <span class="font-weight-bold text-high-emphasis">{{ item.label }}</span>
-          <v-chip v-if="item.custom_base_url" size="x-small" color="info" variant="outlined">سيرفر خاص</v-chip>
+          <v-chip v-if="item.custom_base_url" size="x-small" color="info" variant="outlined">عنوان رسمي</v-chip>
         </div>
       </template>
 
@@ -203,15 +203,19 @@
                   type="password"
                   variant="outlined"
                   prepend-inner-icon="ri-key-line"
-                  :rules="isEditing ? [] : [v => !!v || 'المفتاح مطلوب']"
+                  :rules="requiresApiKey ? [v => !!v || 'أدخل مفتاحًا جديدًا لهذا المزود'] : []"
+                  hint="يلزم مفتاح جديد عند تغيير المزود."
+                  persistent-hint
                   rounded="lg"
                 ></v-text-field>
               </v-col>
               <v-col cols="12">
                 <v-text-field
                   v-model="editedItem.custom_base_url"
-                  label="رابط API مخصص / Base URL (اختياري لسيرفرات Ollama أو Azure)"
-                  placeholder="http://localhost:11434"
+                  label="عنوان API الرسمي (اختياري)"
+                  placeholder="https://api.openai.com/v1"
+                  hint="اتركه فارغًا لاستخدام عنوان المزود الرسمي. العناوين المحلية وغير المعتمدة مرفوضة."
+                  persistent-hint
                   variant="outlined"
                   rounded="lg"
                 ></v-text-field>
@@ -416,6 +420,10 @@ export default {
   },
   
   computed: {
+    requiresApiKey() {
+      const original = this.accounts.find(account => account.id === this.editedItem.id);
+      return !this.isEditing || (original && Number(original.ai_provider_id) !== Number(this.editedItem.ai_provider_id));
+    },
     totalAccounts() {
       return this.accounts.length;
     },
@@ -442,7 +450,7 @@ export default {
         ]);
         
         this.accounts = accountsRes.data?.data || accountsRes.data || [];
-        this.providers = providersRes.data?.data || providersRes.data || [];
+        this.providers = (providersRes.data?.data || providersRes.data || []).filter(provider => provider.supports_secure_transport !== false);
       } catch (error) {
         this.showSnackbar('فشل في جلب الحسابات', 'error');
         console.error('Error loading accounts:', error);
