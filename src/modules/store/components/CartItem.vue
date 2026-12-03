@@ -20,27 +20,19 @@
       
       <div class="text-caption text-grey mb-2">{{ item.companyName }}</div>
       
-      <div class="d-flex justify-space-between align-center mt-auto">
-        <div class="text-primary font-weight-bold">{{ item.unitPrice }} ج.م</div>
+      <div class="d-flex justify-space-between align-start flex-wrap gap-2 mt-auto">
+        <div class="text-primary font-weight-bold pt-1">{{ item.unitPrice }} ج.م</div>
         
-        <div class="d-flex align-center border rounded pa-1">
-          <v-btn
-            icon="ri-subtract-line"
-            size="x-small"
-            variant="text"
-            density="comfortable"
-            @click="cartStore.updateQuantity(item.variantId, item.quantity - 1)"
-          ></v-btn>
-          <span class="px-2 text-body-2 font-weight-medium">{{ item.quantity }}</span>
-          <v-btn
-            icon="ri-add-line"
-            size="x-small"
-            variant="text"
-            density="comfortable"
-            @click="cartStore.updateQuantity(item.variantId, item.quantity + 1)"
-            :disabled="item.quantity >= (item.maxStock || 999)"
-          ></v-btn>
-        </div>
+        <StoreQuantityControl
+          :model-value="item.quantity"
+          :max-stock="item.maxStock ?? 9999"
+          :product-id="item.productId"
+          :variant-id="item.variantId"
+          source="cart"
+          :compact="true"
+          :allow-remove-on-decrement="true"
+          @update:model-value="cartStore.updateQuantity(item.variantId, $event)"
+        />
       </div>
     </div>
   </div>
@@ -48,6 +40,7 @@
 
 <script setup>
 import { useCartStore } from '@/stores/cart'
+import StoreQuantityControl from '@/modules/store/components/StoreQuantityControl.vue'
 
 const props = defineProps({
   item: {

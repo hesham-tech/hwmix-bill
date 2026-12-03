@@ -81,29 +81,21 @@
                   <p class="item-name mb-1">{{ item.productName }}</p>
                   <p v-if="item.variantSku" class="text-caption text-grey mb-2">SKU: {{ item.variantSku }}</p>
 
-                  <div class="d-flex align-center justify-space-between">
+                  <div class="d-flex align-start justify-space-between gap-2 flex-wrap">
                     <!-- Quantity Controls -->
-                    <div class="qty-control d-flex align-center">
-                      <v-btn
-                        icon="ri-subtract-line"
-                        size="x-small"
-                        variant="outlined"
-                        color="primary"
-                        @click="cartStore.updateQuantity(item.variantId, item.quantity - 1)"
-                      ></v-btn>
-                      <span class="qty-num">{{ item.quantity }}</span>
-                      <v-btn
-                        icon="ri-add-line"
-                        size="x-small"
-                        variant="outlined"
-                        color="primary"
-                        @click="cartStore.updateQuantity(item.variantId, item.quantity + 1)"
-                        :disabled="item.quantity >= item.maxStock"
-                      ></v-btn>
-                    </div>
+                    <StoreQuantityControl
+                      :model-value="item.quantity"
+                      :max-stock="item.maxStock ?? 9999"
+                      :product-id="item.productId"
+                      :variant-id="item.variantId"
+                      source="cart"
+                      :compact="true"
+                      :allow-remove-on-decrement="true"
+                      @update:model-value="cartStore.updateQuantity(item.variantId, $event)"
+                    />
 
                     <!-- Price -->
-                    <span class="item-price">{{ formatPrice(Number(item.unitPrice) * Number(item.quantity)) }} <span class="text-caption text-grey">ج.م</span></span>
+                    <span class="item-price pt-1">{{ formatPrice(Number(item.unitPrice) * Number(item.quantity)) }} <span class="text-caption text-grey">ج.م</span></span>
                   </div>
                 </div>
 
@@ -174,6 +166,7 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { useCartStore } from '@/stores/cart'
+import StoreQuantityControl from '@/modules/store/components/StoreQuantityControl.vue'
 
 const router = useRouter()
 const cartStore = useCartStore()

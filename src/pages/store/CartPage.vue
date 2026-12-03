@@ -51,9 +51,6 @@
                           <h4 class="text-body-1 font-weight-bold mb-1">{{ item.productName }}</h4>
                           <div class="text-caption text-grey d-flex align-center gap-2">
                             <span v-if="item.variantSku">كود: {{ item.variantSku }}</span>
-                            <v-chip v-if="item.maxStock && item.maxStock < 5" size="x-small" color="error" variant="flat">
-                              باقي {{ item.maxStock }} فقط
-                            </v-chip>
                           </div>
                         </div>
                         <div class="text-h6 font-weight-black text-primary text-start text-sm-end w-100 w-sm-auto">
@@ -61,27 +58,16 @@
                         </div>
                       </div>
 
-                      <div class="d-flex justify-space-between align-end mt-auto">
+                      <div class="d-flex justify-space-between align-start flex-wrap gap-3 mt-auto">
                         <!-- Quantity Stepper -->
-                        <div class="quantity-stepper d-flex align-center">
-                          <v-btn
-                            icon="ri-subtract-line"
-                            size="small"
-                            variant="outlined"
-                            :disabled="item.quantity <= 1"
-                            @click="cartStore.updateQuantity(item.variantId, item.quantity - 1)"
-                            color="primary"
-                          ></v-btn>
-                          <span class="quantity-num">{{ item.quantity }}</span>
-                          <v-btn
-                            icon="ri-add-line"
-                            size="small"
-                            variant="outlined"
-                            :disabled="item.quantity >= (item.maxStock || 999)"
-                            @click="cartStore.updateQuantity(item.variantId, item.quantity + 1)"
-                            color="primary"
-                          ></v-btn>
-                        </div>
+                        <StoreQuantityControl
+                          :model-value="item.quantity"
+                          :max-stock="item.maxStock ?? 9999"
+                          :product-id="item.productId"
+                          :variant-id="item.variantId"
+                          source="cart"
+                          @update:model-value="cartStore.updateQuantity(item.variantId, $event)"
+                        />
 
                         <!-- Remove Button -->
                         <v-btn
@@ -181,6 +167,7 @@
 <script setup>
 import { useCartStore } from '@/stores/cart'
 import StoreNavbar from '@/modules/store/components/StoreNavbar.vue'
+import StoreQuantityControl from '@/modules/store/components/StoreQuantityControl.vue'
 
 const cartStore = useCartStore()
 

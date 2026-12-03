@@ -215,52 +215,41 @@
 
                 <!-- Variants (if multiple) -->
                 <div v-if="product.variants?.length > 1" class="variants-section mb-6">
-                  <div class="text-body-2 font-weight-bold mb-3">الخيار المتاح:</div>
+                  <div class="text-body-2 font-weight-bold mb-3">اختر المنتج أو اطلب توفيره:</div>
                   <div class="d-flex flex-wrap gap-3">
-                    <div
+                    <button type="button"
                       v-for="variant in product.variants"
                       :key="variant.id"
                       class="variant-box cursor-pointer d-flex align-center gap-2 px-3 py-2"
-                      :class="{ 'variant-active': selectedVariant?.id === variant.id, 'variant-disabled': variant.available_stock <= 0 }"
-                      @click="variant.available_stock > 0 ? selectVariant(variant) : null"
+                      :class="{ 'variant-active': selectedVariant?.id === variant.id, 'variant-out-of-stock': variant.available_stock <= 0 }"
+                      :aria-pressed="selectedVariant?.id === variant.id"
+                      @click="selectVariant(variant)"
                     >
                       <v-img v-if="variant.image" :src="variant.image" width="40" height="40" cover class="rounded-sm flex-shrink-0"></v-img>
                       <div class="variant-info">
                         <div class="text-caption font-weight-bold mb-1">{{ variant.name }}</div>
                         <div class="text-body-2 font-weight-bold text-primary">{{ formatPrice(variant.price) }} ج.م</div>
+                        <small v-if="variant.available_stock <= 0">يمكنك طلب توفير هذا الخيار</small>
                       </div>
-                    </div>
+                    </button>
                   </div>
                 </div>
 
                 <!-- Quantity & Actions -->
                 <div class="quantity-actions mb-6">
                   <div class="text-body-2 font-weight-bold mb-3">الكمية:</div>
-                  <div class="d-flex flex-column flex-sm-row align-sm-center gap-4">
+                  <div class="d-flex flex-column flex-sm-row flex-wrap align-sm-start gap-4">
                     <!-- Quantity Stepper -->
-                    <div class="d-flex align-center gap-3 flex-shrink-0">
-                      <v-btn
-                        icon="ri-add-line"
-                        size="small"
-                        variant="outlined"
-                        class="rounded-lg"
-                        :disabled="quantity >= maxAvailable"
-                        @click="quantity++"
-                        color="grey-darken-2"
-                      ></v-btn>
-                      <span class="quantity-num">{{ quantity }}</span>
-                      <v-btn
-                        icon="ri-subtract-line"
-                        size="small"
-                        variant="outlined"
-                        class="rounded-lg"
-                        :disabled="quantity <= 1"
-                        @click="quantity = Math.max(1, quantity - 1)"
-                        color="grey-darken-2"
-                      ></v-btn>
-                    </div>
+                    <StoreQuantityControl
+                      v-model="quantity"
+                      :max-stock="maxAvailable"
+                      :product-id="product?.id"
+                      :variant-id="selectedVariant?.id || product?.default_variant_id"
+                      source="product_page"
+                      class="flex-shrink-0"
+                    />
 
-                    <div class="d-flex flex-column flex-sm-row gap-3 flex-grow-1">
+                    <div class="store-purchase-actions d-flex flex-column flex-sm-row gap-3 flex-grow-1">
                       <v-btn
                         :disabled="!isAvailable || addingToCart"
                         :loading="addingToCart"
@@ -375,6 +364,7 @@ import { safeHtml } from '@/utils/safeHtml'
 import { useHead } from '@unhead/vue'
 import { storeProductsApi } from '@/modules/store/api/storeProducts.api.js'
 import StoreNavbar from '@/modules/store/components/StoreNavbar.vue'
+import StoreQuantityControl from '@/modules/store/components/StoreQuantityControl.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -754,6 +744,8 @@ const buyNow = () => {
   box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
 }
 
+.store-purchase-actions { flex-basis:240px; min-width:0; }
+@media(max-width:599px){.store-purchase-actions{flex-basis:auto;width:100%}}
 .product-details-panel {
   background: white;
   border-radius: 24px;
@@ -766,7 +758,7 @@ const buyNow = () => {
   transition: all 0.2s;
   background: white;
 }
-.variant-box:hover:not(.variant-disabled) {
+.variant-box:hover:not(.variant-out-of-stock) {
   border-color: #93c5fd;
 }
 .variant-active {
@@ -774,9 +766,9 @@ const buyNow = () => {
   box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.1);
   background: #f8fafc;
 }
-.variant-disabled {
-  opacity: 0.5;
-  cursor: not-allowed !important;
+.variant-out-of-stock {
+  border-style: dashed;
+  cursor: pointer;
   background: #f1f5f9;
 }
 

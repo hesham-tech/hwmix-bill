@@ -21,4 +21,7 @@ export const storeProductsApi = {
 
   validateCart: (items) =>
     apiClient.post('/store/cart/validate', { items }),
+
+  requestStock: (productId, payload) =>
+    apiClient.post(`/store/products/${productId}/stock-request`, payload),
 }
