@@ -6,10 +6,12 @@
         <v-icon icon="ri-upload-cloud-2-line" class="ms-4 me-2" />
         <v-toolbar-title class="text-h6 font-weight-bold">استيراد المنتجات من ملف CSV</v-toolbar-title>
         <v-spacer />
-        <v-btn icon="ri-close-line" :disabled="importing" @click="close" />
+        <v-btn icon="ri-close-line" :disabled="importing && !failure" aria-label="إغلاق نافذة الاستيراد" @click="close" />
       </v-toolbar>
 
       <v-card-text class="pa-6 custom-scrollbar">
+        <v-alert v-if="failure" type="error" variant="tonal" class="mb-4" role="alert">{{ failure }}</v-alert>
+        <v-btn v-if="failure && currentJob && step === 'progress'" @click="resumePolling">إعادة فحص حالة المهمة</v-btn>
         <!-- Step 1: Upload File & Instructions -->
         <div v-if="step === 'upload'">
           <div class="mb-6 bg-blue-lighten-5 border rounded-xl pa-4 text-body-2 text-blue-darken-3 d-flex align-start">
@@ -68,13 +70,13 @@
         <div v-else-if="step === 'result'">
           <div class="text-center mb-6">
             <v-icon
-              :icon="resultStats.failed_count === 0 ? 'ri-checkbox-circle-fill' : 'ri-error-warning-fill'"
-              :color="resultStats.failed_count === 0 ? 'success' : 'warning'"
+              :icon="!resultStats.failed && resultStats.failed_count === 0 ? 'ri-checkbox-circle-fill' : 'ri-error-warning-fill'"
+              :color="!resultStats.failed && resultStats.failed_count === 0 ? 'success' : 'warning'"
               size="64"
               class="mb-2"
             />
-            <h3 class="text-h5 font-weight-bold">اكتملت عملية الاستيراد</h3>
-            <p class="text-subtitle-2 text-grey">تمت معالجة الملف بنجاح، إليك ملخص العملية:</p>
+            <h3 class="text-h5 font-weight-bold">{{ resultStats.failed ? 'لم تكتمل عملية الاستيراد' : 'اكتملت عملية الاستيراد' }}</h3>
+            <p class="text-subtitle-2 text-grey">{{ resultStats.message || 'إليك ملخص السجلات التي تمت معالجتها:' }}</p>
           </div>
 
           <!-- Stats Cards -->
@@ -93,23 +95,22 @@
             </v-col>
           </v-row>
 
+          <p v-if="resultStats.details_truncated" class="text-body-2">تُعرض أول 20 نتيجة فاشلة فقط.</p>
+          <v-btn v-if="resultStats.failed_count > 0" :loading="downloading" @click="downloadErrors">تنزيل تقرير الأخطاء</v-btn>
           <!-- Failed Details Table -->
           <div v-if="resultStats.failed_details && resultStats.failed_details.length > 0">
-            <h4 class="text-subtitle-1 font-weight-bold mb-3 text-error">تفاصيل الأسطر الفاشلة وأسباب الأخطاء:</h4>
+            <h4 class="text-subtitle-1 font-weight-bold mb-3 text-error">عينة من السجلات الفاشلة وأسباب الأخطاء:</h4>
             <v-table class="border rounded-xl overflow-hidden" density="comfortable">
               <thead>
                 <tr class="bg-grey-lighten-4">
                   <th class="font-weight-bold text-caption">رقم السطر</th>
-                  <th class="font-weight-bold text-caption">محتوى السطر</th>
+
                   <th class="font-weight-bold text-caption text-error">سبب الفشل</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="errRow in resultStats.failed_details" :key="errRow.row">
                   <td class="text-caption font-weight-bold text-center" style="width: 80px">{{ errRow.row }}</td>
-                  <td class="text-caption text-truncate" style="max-width: 250px" :title="errRow.data?.join(', ')">
-                    <code>{{ errRow.data?.join(', ') || '---' }}</code>
-                  </td>
                   <td class="text-caption text-error font-weight-bold">{{ errRow.reason }}</td>
                 </tr>
               </tbody>
@@ -142,8 +143,9 @@
 <script setup>
 //   نافذة ديالوج لاستيراد المنتجات بالخلفية عبر رفع ملف CSV وتتبع التقدم لايف وعرض الأخطاء والسطور الفاشلة.
 
-import { ref } from 'vue';
-import { useApi } from '@/composables/useApi';
+import { ref, onBeforeUnmount } from 'vue';
+import { scheduleProductImport, getImportJob, importResult } from '../services/productImport';
+import { downloadImportErrors } from '../services/exportDownload';
 import notificationManager from '@/services/notificationManager';
 
 const isOpen = ref(false);
@@ -163,11 +165,19 @@ const resultStats = ref({
 });
 
 const emit = defineEmits(['imported']);
-const api = useApi('/api/export-import');
+const failure = ref('');
+const currentJob = ref(null);
+const downloading = ref(false);
 
 let pollingInterval = null;
+let epoch = 0;
 
 const open = () => {
+  ++epoch;
+  clearTimeout(pollingInterval);
+  failure.value = '';
+  currentJob.value = null;
+  resultStats.value = importResult(null);
   isOpen.value = true;
   step.value = 'upload';
   selectedFile.value = null;
@@ -176,15 +186,17 @@ const open = () => {
 };
 
 const close = () => {
-  if (importing.value) return;
+  if (importing.value && !failure.value) return;
+  ++epoch;
   isOpen.value = false;
-  clearInterval(pollingInterval);
+  clearTimeout(pollingInterval);
 };
 
 const handleFileSelected = e => {
   const file = e.target.files[0];
   if (file && (file.type === 'text/csv' || file.name.endsWith('.csv'))) {
     selectedFile.value = file;
+    failure.value = '';
   } else {
     notificationManager.error('يرجى اختيار ملف CSV صالح فقط.');
   }
@@ -195,6 +207,7 @@ const handleDrop = e => {
   const file = e.dataTransfer.files[0];
   if (file && (file.type === 'text/csv' || file.name.endsWith('.csv'))) {
     selectedFile.value = file;
+    failure.value = '';
   } else {
     notificationManager.error('يرجى اختيار ملف CSV صالح فقط.');
   }
@@ -211,71 +224,64 @@ const downloadSampleCSV = () => {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 const uploadAndStartImport = async () => {
-  if (!selectedFile.value) return;
+  if (!selectedFile.value || importing.value) return;
+  const ticket = ++epoch;
+  failure.value = '';
   importing.value = true;
   statusText.value = 'جاري رفع الملف وجدولة عملية الاستيراد...';
   step.value = 'progress';
-
   try {
-    const formData = new FormData();
-    formData.append('file', selectedFile.value);
-    formData.append('model_type', 'products');
-
-    const res = await api.create(formData, { showLoading: false });
-    if (res.data && res.data.id) {
-      startPolling(res.data.id);
-    }
+    const job = await scheduleProductImport(selectedFile.value);
+    if (ticket !== epoch) return;
+    currentJob.value = job.id;
+    await poll(ticket);
   } catch (error) {
-    console.error('Import upload failed:', error);
+    if (ticket !== epoch) return;
+    failure.value = error.message;
     step.value = 'upload';
     importing.value = false;
   }
 };
 
-const startPolling = jobId => {
-  progress.value = 10;
-  statusText.value = 'تمت الجدولة بنجاح. جاري الاستيراد بالخلفية...';
-
-  pollingInterval = setInterval(async () => {
-    try {
-      const res = await api.getById(jobId, { showLoading: false, showError: false });
-      if (res.data) {
-        progress.value = res.data.progress || 10;
-
-        if (res.data.status === 'processing') {
-          statusText.value = 'جاري معالجة الأسطر وإدراج المنتجات...';
-        }
-
-        if (res.data.status === 'completed' || res.data.status === 'failed') {
-          clearInterval(pollingInterval);
-          importing.value = false;
-
-          if (res.data.errors) {
-            resultStats.value = {
-              success_count: res.data.errors.success_count ?? 0,
-              failed_count: res.data.errors.failed_count ?? 0,
-              failed_details: res.data.errors.failed_details ?? [],
-            };
-          } else {
-            resultStats.value = {
-              success_count: 0,
-              failed_count: 0,
-              failed_details: [],
-            };
-          }
-
-          step.value = 'result';
-          emit('imported');
-        }
-      }
-    } catch (error) {
-      console.error('Error polling job status:', error);
+const poll = async ticket => {
+  try {
+    const job = await getImportJob(currentJob.value);
+    if (ticket !== epoch) return;
+    progress.value = Math.max(0, Math.min(100, Number(job.progress) || 0));
+    statusText.value = job.status === 'pending' ? 'تمت الجدولة. بانتظار عامل الاستيراد...' : 'جاري معالجة السجلات...';
+    if (['completed', 'failed'].includes(job.status)) {
+      importing.value = false;
+      resultStats.value = importResult(job);
+      step.value = 'result';
+      if (resultStats.value.success_count > 0) emit('imported');
+      return;
     }
-  }, 2000);
+    pollingInterval = setTimeout(() => poll(ticket), 2000);
+  } catch {
+    if (ticket !== epoch) return;
+    failure.value = 'تعذر جلب حالة المهمة. يمكنك إعادة الفحص دون رفع الملف مرة أخرى.';
+  }
 };
+
+const resumePolling = () => {
+  failure.value = '';
+  clearTimeout(pollingInterval);
+  poll(++epoch);
+};
+
+const downloadErrors = async () => {
+  downloading.value = true;
+  failure.value = '';
+  try { await downloadImportErrors(currentJob.value); }
+  catch { failure.value = 'تعذر تنزيل تقرير الأخطاء. تحقق من صلاحية الاستيراد وأعد المحاولة.'; }
+  finally { downloading.value = false; }
+};
+
+onBeforeUnmount(() => { ++epoch; clearTimeout(pollingInterval); });
 
 defineExpose({ open });
 </script>

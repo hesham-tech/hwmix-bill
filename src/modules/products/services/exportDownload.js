@@ -2,8 +2,16 @@ import apiClient from '@/api/axios.config';
 
 // Build a relative API path from the job ID. Never attach credentials to a supplied URL.
 export async function downloadProductExport(jobId) {
+  return downloadJobFile(jobId, `export-import/download/${jobId}`, `products_export_${jobId}.csv`);
+}
+
+export async function downloadImportErrors(jobId) {
+  return downloadJobFile(jobId, `export-import/${jobId}/errors`, `import_errors_${jobId}.csv`);
+}
+
+async function downloadJobFile(jobId, path, filename) {
   if (!/^\d+$/.test(String(jobId)) || Number(jobId) <= 0) throw new Error('Invalid export job');
-  const response = await apiClient.get(`export-import/download/${jobId}`, {
+  const response = await apiClient.get(path, {
     responseType: 'blob',
     handleErrorsLocally: true,
   });
@@ -12,7 +20,7 @@ export async function downloadProductExport(jobId) {
   const url = URL.createObjectURL(response.data);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `products_export_${jobId}.csv`;
+  link.download = filename;
   document.body.appendChild(link);
   try {
     link.click();

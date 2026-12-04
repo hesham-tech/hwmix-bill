@@ -95,6 +95,8 @@
                     class="rounded-pill shadow-sm"
                     style="height: 40px"
                     tooltip="رفع منتجات"
+                    data-testid="import-products"
+                    aria-label="رفع منتجات"
                     @click="importDialog?.open()"
                   >
                     <span class="d-none d-sm-inline">رفع منتجات</span>
