@@ -23,7 +23,6 @@
         <router-link to="/store/policies/store-terms-of-sale">شروط الشراء</router-link>
         <router-link to="/store/policies/store-privacy-policy">سياسة الخصوصية</router-link>
         <router-link to="/store/policies/store-returns-policy">الاستبدال والاسترجاع</router-link>
-        <router-link to="/saas">نظام إدارة الشركات</router-link>
       </nav>
     </div>
     <p class="store-footer__copyright">جميع الحقوق محفوظة © {{ new Date().getFullYear() }} — هونكس</p>

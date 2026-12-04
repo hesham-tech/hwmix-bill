@@ -24,7 +24,7 @@ export default [
     path: '/saas/register',
     name: 'saas-register',
     component: () => import('@/modules/auth/pages/SaasRegister.vue'),
-    meta: { title: 'تسجيل شركة جديدة', public: true },
+    meta: { title: 'إنشاء حساب تاجر', public: true },
   },
 
   // ==================== Shared ====================

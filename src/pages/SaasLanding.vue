@@ -46,7 +46,7 @@
     <div v-if="mobileDrawer" class="mobile-menu">
       <template v-if="!authStore.isAuthenticated">
         <router-link to="/saas/login" class="mobile-link" @click="mobileDrawer = false">دخول</router-link>
-        <router-link to="/saas/register" class="btn-primary-full" @click="mobileDrawer = false">ابدأ مشروعك مجاناً</router-link>
+        <router-link to="/saas/register" class="btn-primary-full" @click="mobileDrawer = false">ابدأ إدارة نشاطك مجاناً</router-link>
       </template>
       <template v-else>
         <div class="d-flex justify-center mb-4">
@@ -280,7 +280,7 @@
     <section class="final-cta">
       <h2>جاهز لتحويل طريقة إدارة أعمالك؟</h2>
       <p>انضم الآن واحصل على باقتك المجانية للبدء فوراً وبدون أي تعقيد</p>
-      <router-link to="/saas/register" class="btn-hero-lg">سجّل شركتك الآن ←</router-link>
+      <router-link to="/saas/register" class="btn-hero-lg">أنشئ حسابك كتاجر ←</router-link>
       <div class="cta-guarantees">
         <span>✓ إلغاء في أي وقت</span>
         <span>✓ بياناتك محمية 100%</span>
@@ -441,7 +441,7 @@ const features = [
 ];
 
 const steps = [
-  { title: 'سجّل شركتك', desc: 'أدخل اسم شركتك وبياناتك الأساسية خلال دقيقتين.' },
+  { title: 'أنشئ حساب تاجر', desc: 'أدخل اسم نشاطك التجاري وبياناتك الأساسية خلال دقيقتين.' },
   { title: 'خصّص نظامك', desc: 'أضف منتجاتك وموظفيك والفروع بسهولة تامة.' },
   { title: 'ابدأ الإدارة الذكية', desc: 'أصدر فواتير، تابع المخزون، وراجع تقاريرك فوراً.' },
 ];

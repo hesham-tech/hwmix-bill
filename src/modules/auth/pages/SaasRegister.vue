@@ -23,7 +23,7 @@
             <span class="benefit-gold">اليوم — مجاناً</span>
           </h1>
           <p class="benefit-subtext">
-            لا تحتاج لبطاقة ائتمان. سجّل شركتك في أقل من 5 دقائق وابدأ الإدارة الذكية فوراً.
+            لا تحتاج لبطاقة ائتمان. أنشئ حسابك كتاجر في أقل من 5 دقائق وابدأ الإدارة الذكية فوراً.
           </p>
 
           <!-- Steps -->
@@ -60,8 +60,8 @@
           </router-link>
 
           <div class="saas-form-header">
-            <h2 class="saas-form-title">تسجيل شركة جديدة</h2>
-            <p class="saas-form-subtitle">أدخل بيانات شركتك لبدء التجربة المجانية</p>
+            <h2 class="saas-form-title">إنشاء حساب تاجر</h2>
+            <p class="saas-form-subtitle">أدخل بيانات نشاطك لإدارة المنتجات والمخزون والفواتير وبدء التجربة المجانية</p>
           </div>
 
           <v-form ref="formRef" @submit.prevent="handleRegister">
@@ -69,24 +69,24 @@
             <div class="form-section">
               <div class="section-header">
                 <i class="ri-building-line section-icon"></i>
-                <span class="section-title">بيانات الشركة</span>
+                <span class="section-title">بيانات النشاط التجاري</span>
               </div>
               <v-row dense>
                 <v-col cols="12" sm="6">
                   <div class="saas-field-group">
-                    <label class="saas-field-label">اسم الشركة *</label>
-                    <AppInput v-model="form.company_name" placeholder="مثال: شركة التقوى" :rules="[required]" prepend-inner-icon="ri-building-line" class="saas-input" density="compact" />
+                    <label class="saas-field-label">اسم النشاط التجاري *</label>
+                    <AppInput v-model="form.company_name" placeholder="مثال: متجر التقوى" :rules="[required]" prepend-inner-icon="ri-building-line" class="saas-input" density="compact" />
                   </div>
                 </v-col>
                 <v-col cols="12" sm="6">
                   <div class="saas-field-group">
-                    <label class="saas-field-label">هاتف الشركة</label>
+                    <label class="saas-field-label">هاتف النشاط التجاري</label>
                     <AppInput v-model="form.company_phone" placeholder="01xxxxxxxxx" prepend-inner-icon="ri-phone-line" class="saas-input" density="compact" />
                   </div>
                 </v-col>
                 <v-col cols="12">
                   <div class="saas-field-group">
-                    <label class="saas-field-label">عنوان الشركة</label>
+                    <label class="saas-field-label">عنوان النشاط التجاري</label>
                     <AppInput v-model="form.address" placeholder="المحافظة - المدينة - الشارع" prepend-inner-icon="ri-map-pin-line" class="saas-input" density="compact" />
                   </div>
                 </v-col>
@@ -255,7 +255,7 @@
         <v-card-text class="pa-4 pt-0">
           <div v-if="!showSupportInfo">
             <p class="mb-4 text-white">لديك حساب عميل على إحدى الشركات على النظام.</p>
-            <p class="mb-4 text-grey-lighten-1">لإنشاء شركتك الجديدة تحت نفس الحساب، يرجى إدخال كلمة المرور الحالية الخاصة بك.</p>
+            <p class="mb-4 text-grey-lighten-1">لإنشاء حساب تاجر لنشاطك التجاري باستخدام الحساب نفسه، يرجى إدخال كلمة المرور الحالية الخاصة بك.</p>
             
             <AppPasswordInput 
               v-model="passwordConfirm" 
@@ -414,7 +414,7 @@ onMounted(() => {
 });
 
 const steps = [
-  { title: 'سجّل شركتك', desc: 'أدخل اسم شركتك وبياناتك الأساسية' },
+  { title: 'أنشئ حساب تاجر', desc: 'أدخل اسم نشاطك التجاري وبياناتك الأساسية' },
   { title: 'خصّص نظامك', desc: 'أضف منتجاتك وموظفيك والفروع' },
   { title: 'ابدأ الإدارة', desc: 'أصدر فواتير وتابع تقاريرك فوراً' },
 ];
