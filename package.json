@@ -19,7 +19,8 @@
     "printer:bridge": "node tools/timini-bridge/server.mjs",
     "test:printer": "node --test tools/timini-bridge/server.test.mjs tools/timini-bridge/desktop.test.mjs tools/timini-bridge/documents.test.mjs tools/timini-bridge/printer-readiness.test.mjs tools/timini-bridge/printer-profiles.test.mjs tools/timini-bridge/streaming.test.mjs",
     "printer:package": "powershell.exe -NoProfile -File tools/timini-bridge/desktop/build-windows.ps1",
-    "prebuild": "npm run build:icons"
+    "prebuild": "npm run build:icons",
+    "test:dependencies": "node --test tools/testing/dependency-security.test.mjs"
   },
   "dependencies": {
     "@floating-ui/dom": "1.6.8",
@@ -35,7 +36,7 @@
     "@vueuse/math": "^10.5.0",
     "@zxing/browser": "^0.1.5",
     "apexcharts": "^4.1.0",
-    "axios": "^1.7.8",
+    "axios": "^1.22.0",
     "chart.js": "^4.5.1",
     "dayjs": "^1.11.13",
     "dompurify": "^3.4.17",
@@ -79,7 +80,7 @@
     "@playwright/test": "^1.61.1",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vitejs/plugin-vue-jsx": "^5.1.6",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "@vue/test-utils": "^2.4.11",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-import-resolver-typescript": "^3.6.1",
@@ -92,7 +93,7 @@
     "eslint-plugin-unicorn": "^51.0.1",
     "eslint-plugin-vue": "^9.19.2",
     "jsdom": "^29.1.1",
-    "laravel-echo": "^2.3.0",
+    "laravel-echo": "^2.6.3",
     "msw": "^2.15.0",
     "postcss-html": "^1.5.0",
     "postcss-scss": "^4.0.9",
@@ -100,12 +101,15 @@
     "tsx": "^4.7.0",
     "unplugin-auto-import": "^0.18.2",
     "unplugin-vue-components": "^0.27.3",
-    "vite": "^7.3.7",
+    "vite": "^7.3.8",
     "vite-plugin-compression": "^0.5.1",
     "vite-plugin-pwa": "^1.2.0",
     "vite-plugin-vuetify": "2.0.3",
     "vite-svg-loader": "^5.1.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   },
-  "resolutions": {}
+  "resolutions": {},
+  "engines": {
+    "node": "^22.13.0 || >=24.0.0"
+  }
 }
