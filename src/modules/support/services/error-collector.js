@@ -1,3 +1,4 @@
+import { safeReportPayload, safeReportText, safeReportUrl } from './report-policy';
 /**
  * Error Collector Utility
  * يقوم بجمع البيانات التقنية تلقائياً عند حدوث خطأ
@@ -25,7 +26,7 @@ export const collectErrorInfo = async (error = null, context = {}) => {
         format: 'blob',
         backgroundColor: '#f8f9fa',
         quality: 0.95,
-        pixelRatio: 2,
+        pixelRatio: 1,
       });
 
       const fabElement = document.querySelector('.global-fab-feedback');
@@ -37,7 +38,7 @@ export const collectErrorInfo = async (error = null, context = {}) => {
 
       screenCapture = new File([blob], `screenshot_${Date.now()}.jpg`, { type: 'image/jpeg' });
     } catch (e) {
-      console.error('[ErrorCollector] Capture failed:', e);
+      // Capture failure does not expose the original exception or request.
       if (context.onCaptureEnd) context.onCaptureEnd();
     }
   }
@@ -86,6 +87,10 @@ export const collectErrorInfo = async (error = null, context = {}) => {
     // Silent fail if store not accessible
   }
 
+  info.message = safeReportText(info.message).slice(0, 2000);
+  info.stack_trace = safeReportText(info.stack_trace).slice(0, 10000);
+  info.url = safeReportUrl(info.url);
+  info.payload = safeReportPayload(info.payload);
   return info;
 };
 

@@ -1,5 +1,6 @@
 <template>
   <div v-if="can(PERMISSIONS.ADMIN_SUPER)" class="error-reports-page">
+    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }} <v-btn variant="text" @click="loadData">إعادة المحاولة</v-btn></v-alert>
     <div class="page-header mb-2">
       <h1 class="text-h4 font-weight-bold ml-2">تقارير الأعطال</h1>
       <p class="text-body-1 text-grey">متابعة وتحليل المشاكل التقنية التي واجهها المستخدمون</p>
@@ -98,7 +99,7 @@
       </template>
 
       <template #[`item.actions`]="{ item }">
-        <AppButton icon="ri-eye-line" variant="text" size="small" color="primary" @click="showDetails(item)" />
+        <AppButton aria-label="عرض التفاصيل" title="عرض التفاصيل" icon="ri-eye-line" variant="text" size="small" color="primary" @click.stop="showDetails(item)" />
       </template>
     </AppDataTable>
 
@@ -110,7 +111,7 @@
             <v-icon icon="ri-bug-line" class="me-2 text-error" />
             <span class="font-weight-bold">تفاصيل الخطأ #{{ selectedReport.id }}</span>
           </div>
-          <v-btn icon="ri-close-line" variant="text" size="small" @click="detailsDialog = false" />
+          <v-btn icon="ri-close-line" variant="text" size="small" aria-label="إغلاق التفاصيل" @click="detailsDialog = false" />
         </v-card-title>
 
         <v-card-text class="pa-2">
@@ -183,17 +184,19 @@
 
             <!-- Screenshot Section -->
             <v-col cols="12" v-if="selectedReport.screenshot_url">
+              <v-progress-linear v-if="screenshotLoading" indeterminate />
+              <v-alert v-if="screenshotError" type="error" variant="tonal">{{ screenshotError }}</v-alert>
               <h3 class="text-subtitle-1 font-weight-bold mb-3 d-flex align-center">
                 <v-icon icon="ri-image-line" class="me-2" size="20" />
                 لقطة الشاشة (Screenshot)
               </h3>
               <v-card border rounded="md" class="pa-2 bg-grey-lighten-4">
-                <v-img
-                  :src="selectedReport.screenshot_url"
+                <v-img v-if="screenshotObjectUrl"
+                  :src="screenshotObjectUrl"
                   max-height="400"
                   width="100%"
                   class="rounded cursor-pointer shadow-sm"
-                  @click="openFullScreenshot(selectedReport.screenshot_url)"
+                  @click="screenshotObjectUrl && openFullScreenshot(screenshotObjectUrl)"
                 >
                   <template #placeholder>
                     <v-row class="fill-height ma-0" align="center" justify="center">
@@ -232,7 +235,7 @@
 
         <v-card-actions class="pa-4 border-top">
           <v-spacer />
-          <AppButton color="grey-darken-1" variant="text" @click="detailsDialog = false">إغلاق</AppButton>
+          <AppButton color="grey-darken-1" variant="text" aria-label="إغلاق التفاصيل" @click="detailsDialog = false">إغلاق</AppButton>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -257,8 +260,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
-import { useApi } from '@/composables/useApi';
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import errorReportService from '@/api/services/error-report.service';
 import { usePermissions } from '@/composables/usePermissions';
 import { PERMISSIONS } from '@/config/permissions';
 import AppDataTable from '@/components/common/AppDataTable.vue';
@@ -266,10 +269,11 @@ import AppAvatar from '@/components/common/AppAvatar.vue';
 import AppButton from '@/components/common/AppButton.vue';
 import { formatDate as globalFormatDate, formatTime, formatDateTime } from '@/utils/formatters';
 
-const api = useApi('/api/error-reports');
+const api = errorReportService;
 const { can } = usePermissions();
 
 const reports = ref([]);
+const loadError = ref('');
 const loading = ref(false);
 const total = ref(0);
 const page = ref(1);
@@ -278,6 +282,18 @@ const search = ref('');
 const updatingStatusId = ref(null);
 const detailsDialog = ref(false);
 const selectedReport = ref(null);
+const screenshotObjectUrl = ref('');
+const screenshotLoading = ref(false);
+const screenshotError = ref('');
+let screenshotEpoch = 0;
+const clearScreenshot = () => {
+  screenshotEpoch += 1;
+  if (screenshotObjectUrl.value) URL.revokeObjectURL(screenshotObjectUrl.value);
+  screenshotObjectUrl.value = ''; screenshotLoading.value = false; screenshotError.value = '';
+  screenshotPreviewDialog.value = false; previewImageUrl.value = '';
+};
+watch(detailsDialog, open => { if (!open) clearScreenshot(); });
+onBeforeUnmount(clearScreenshot);
 
 const screenshotPreviewDialog = ref(false);
 const previewImageUrl = ref('');
@@ -366,9 +382,9 @@ watch(search, () => {
 });
 
 const loadData = async () => {
-  loading.value = true;
+  loading.value = true; loadError.value = '';
   try {
-    const response = await api.get(
+    const response = await api.list(
       {
         page: page.value,
         per_page: itemsPerPage.value,
@@ -381,7 +397,7 @@ const loadData = async () => {
     reports.value = response.data || [];
     total.value = response.total || 0;
   } catch (error) {
-    console.error('Error loading error reports:', error);
+    reports.value = []; total.value = 0; loadError.value = 'تعذر تحميل التقارير الآن.';
   } finally {
     loading.value = false;
   }
@@ -390,9 +406,9 @@ const loadData = async () => {
 const updateStatus = async item => {
   updatingStatusId.value = item.id;
   try {
-    await api.patch(item.id, { status: item.status });
+    await api.updateStatus(item.id, item.status);
   } catch (error) {
-    console.error('Failed to update status:', error);
+
     // Revert status on failure?
     loadData();
   } finally {
@@ -400,12 +416,18 @@ const updateStatus = async item => {
   }
 };
 
-const showDetails = item => {
-  selectedReport.value = item;
-  detailsDialog.value = true;
+const showDetails = async item => {
+  clearScreenshot(); selectedReport.value = item; detailsDialog.value = true;
+  if (!item.screenshot_url) return;
+  const epoch = screenshotEpoch; screenshotLoading.value = true;
+  try {
+    const blob = await api.screenshot(item.id);
+    if (epoch === screenshotEpoch) screenshotObjectUrl.value = URL.createObjectURL(blob);
+  } catch { if (epoch === screenshotEpoch) screenshotError.value = 'تعذر تحميل الصورة الخاصة.'; }
+  finally { if (epoch === screenshotEpoch) screenshotLoading.value = false; }
 };
 
-onMounted(loadData);
+onMounted(() => { if (can(PERMISSIONS.ADMIN_SUPER)) loadData(); });
 </script>
 
 <style scoped>

@@ -44,13 +44,15 @@
         <!-- Screenshot Upload -->
         <v-file-input
           v-model="screenshot"
+          hint="صورة JPEG أو PNG حتى 1MB ومليوني بكسل. راجع الصورة ولا تضمّن كلمات مرور أو مفاتيح."
+          persistent-hint
           label="إرفاق صورة (اختياري)"
           prepend-icon="ri-image-add-line"
           variant="outlined"
           density="compact"
-          accept="image/*"
+          accept="image/jpeg,image/png"
           class="mb-4"
-          hide-details
+          hide-details="auto"
           show-size
         >
           <template #selection="{ fileNames }">
@@ -223,8 +225,7 @@ const submitReport = async () => {
       notificationManager.error('عذراً، حدث خطأ أثناء إرسال التقرير. يرجى المحاولة مرة أخرى.');
     }
   } catch (error) {
-    console.error('[ErrorDialog] Submit report error:', error);
-    notificationManager.error('فشل إرسال التقرير: ' + (error.response?.data?.message || error.message || 'خطأ غير معروف'));
+    notificationManager.error((error.message || 'تعذر إرسال التقرير الآن.') + (error.requestId ? ` — مرجع: ${error.requestId}` : ''));
   } finally {
     loading.value = false;
   }
