@@ -58,13 +58,21 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
 
-      - name: Deploy via Rsync
-        run: |
-          rsync -avz --delete -e "ssh -p 65002 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes -o ForwardAgent=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
-          --rsync-path="mkdir -p /home/u715355537/domains/hwnix.com/public_html/bill/ && rsync" \
-          ./dist/ u715355537@212.107.17.234:/home/u715355537/domains/hwnix.com/public_html/bill/
+      - name: Package immutable tested frontend
+        run: tar -czf "$RUNNER_TEMP/frontend-$GITHUB_SHA.tgz" -C dist .
 
-      - name: Run Post-Deployment Health Check
+      - name: Upload verified artifact to private incoming directory
         run: |
-          echo "🔍 Running Frontend health check..."
-          curl -f -I https://bill.hwnix.com || curl -f -I https://hwnix.com/bill/ || exit 1
+          scp -P 65002 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+            "$RUNNER_TEMP/frontend-$GITHUB_SHA.tgz" \
+            "u715355537@212.107.17.234:/home/u715355537/apps/hwnix-frontend-production/incoming/$GITHUB_SHA.tgz.part"
+          ssh -p 65002 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+            u715355537@212.107.17.234 \
+            "mv -T /home/u715355537/apps/hwnix-frontend-production/incoming/$GITHUB_SHA.tgz.part /home/u715355537/apps/hwnix-frontend-production/incoming/$GITHUB_SHA.tgz"
+
+      - name: Activate release and roll back on failed health
+        run: |
+          checksum="$(sha256sum "$RUNNER_TEMP/frontend-$GITHUB_SHA.tgz" | cut -d ' ' -f1)"
+          ssh -p 65002 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 u715355537@212.107.17.234 \
+            "python3 -u - frontend production $GITHUB_SHA $checksum" < tools/deploy/atomic-release.py
