@@ -3,6 +3,7 @@ import notificationManager from '@/services/notificationManager';
 import router from '@/router';
 import { createRequestCache } from './requestCache';
 import { applyIdempotencyHeaders } from './idempotencyHeaders';
+import { assertApiRequestOrigin } from './requestOrigin';
 
 // Preventing multiple 401 notices
 let last401Time = 0;
@@ -46,13 +47,6 @@ if (typeof window !== 'undefined') window.addEventListener('focus', clearRequest
  */
 apiClient.interceptors.request.use(
   async config => {
-    // Check both storage options
-    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
-
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
     // Strip redundant v1/ prefix from URL if present (since baseURL already includes /v1)
     if (config.url) {
       if (config.url.startsWith('v1/')) {
@@ -60,6 +54,14 @@ apiClient.interceptors.request.use(
       } else if (config.url.startsWith('/v1/')) {
         config.url = config.url.substring(4);
       }
+    }
+
+    assertApiRequestOrigin(config, apiClient.defaults.baseURL, window.location.origin);
+    // Check both storage options
+    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
 
     // Add Company & Branch IDs
@@ -116,6 +118,8 @@ apiClient.interceptors.response.use(
     return response;
   },
   error => {
+    // Local origin validation is not a failed server request or an error-report submission.
+    if (error?.code === 'ERR_UNTRUSTED_API_ORIGIN') return Promise.reject(error);
     // 0. Ignore canceled requests (e.g. AbortController)
     if (axios.isCancel(error)) {
       return Promise.reject(error);

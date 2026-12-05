@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "exception": {
+    "advisory": "GHSA-mrhx-c7xc-m3w5",
+    "expires": "2027-01-04",
+    "packages": [
+      "zod",
+      "@imgly/background-removal"
+    ],
+    "consumer": "src/composables/useBackgroundRemoval.js",
+    "versions": {
+      "node_modules/zod": "3.25.76",
+      "node_modules/@imgly/background-removal": "1.7.0"
+    },
+    "zodParents": [
+      "node_modules/@imgly/background-removal"
+    ],
+    "hashes": {
+      "src/composables/useBackgroundRemoval.js": "995bd1f7ff9a5d90e924b3f616c7c7c8e65de3a18b0cb08fa596505f00d73b1f",
+      "node_modules/@imgly/background-removal/dist/index.mjs": "1bac0a7afd5d6a32bca8032f5e14f292e9b800fee3f2e9931fe79ee70bd9a7fd",
+      "node_modules/@imgly/background-removal/dist/index.cjs": "e347c1d513412a7f037adec2e860219f5b8dae4c4483f061b42af82b66edf6c3"
+    },
+    "justification": "Current reviewed wrapper passes only bounded scalar options and a fixed shape to the only configuration schema; image data is separate. No array/set/map schema accepts attacker collections on this path. Bundled Zod is not fixed by overriding the installed dependency.",
+    "decision": "docs/NPM_AUDIT_DECISIONS.md",
+    "references": [
+      "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+      "https://github.com/colinhacks/zod/commit/a0ebf970f2d752e5f58527cd2942ff48be4f46bd"
+    ]
+  }
+}

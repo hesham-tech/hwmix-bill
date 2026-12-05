@@ -61,13 +61,15 @@ async function upload(page) {
 }
 
 for (const width of [390, 1440]) {
-  test(`private import shows bounded partial results and authenticated errors at ${width}px`, async ({ page }) => {
+  test(`private import shows bounded partial results and authenticated errors at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     const observed = await fixture(page);
     const dialog = await upload(page);
     await expect(dialog.getByRole('heading', { name: 'اكتملت عملية الاستيراد', exact: true })).toBeVisible();
     await expect(dialog.getByText('تُعرض أول 20 نتيجة فاشلة فقط.')).toBeVisible();
     await expect(dialog.getByText('DO-NOT-RENDER-CSV')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('dependency-rtl.png'), fullPage: true });
     const downloaded = page.waitForEvent('download');
     await dialog.getByRole('button', { name: 'تنزيل تقرير الأخطاء', exact: true }).click();
     expect((await downloaded).suggestedFilename()).toBe('import_errors_42.csv');

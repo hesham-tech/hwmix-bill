@@ -12,7 +12,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/frontend-release-checks.yml
+
   build-and-deploy:
+    needs: checks
     runs-on: ubuntu-latest
     environment: staging
     timeout-minutes: 25
@@ -24,7 +28,7 @@ jobs:
       STAGING_USER: ${{ vars.STAGING_SSH_USER }}
       STAGING_PORT: ${{ vars.STAGING_SSH_PORT }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
 
@@ -39,7 +43,7 @@ jobs:
             exit 1
           }
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
           cache: npm
@@ -82,15 +86,15 @@ jobs:
       - name: Upload static output only
         run: |
           tar -czf "$RUNNER_TEMP/frontend-$GITHUB_SHA.tgz" -C dist .
-          scp -i ~/.ssh/staging_frontend -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          scp -i ~/.ssh/staging_frontend -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
             -P "$STAGING_PORT" "$RUNNER_TEMP/frontend-$GITHUB_SHA.tgz" \
             "$STAGING_USER@$STAGING_HOST:/home/u715355537/apps/hwnix-frontend-staging/incoming/$GITHUB_SHA.tgz"
 
       - name: Activate staging and verify revision
         run: |
-          ssh -i ~/.ssh/staging_frontend -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          ssh -i ~/.ssh/staging_frontend -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
             -o ConnectTimeout=20 -p "$STAGING_PORT" "$STAGING_USER@$STAGING_HOST" \
-            "bash -s -- $GITHUB_SHA" < tools/deploy/frontend-staging.sh
+            "bash -s -- $GITHUB_SHA" < <(cat tools/deploy/switch-release.sh tools/deploy/frontend-staging.sh)
           test "$(curl --fail --silent --show-error --max-time 30 https://staging.hwnix.com/staging-revision.txt)" = "$GITHUB_SHA"
           curl --fail --silent --show-error --max-time 30 https://staging-api.hwnix.com/up > /dev/null
 
