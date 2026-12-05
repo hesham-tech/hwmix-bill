@@ -28,3 +28,8 @@ npm run test:dependencies يستعمل خوادم loopback وبيانات مصط
 
 
 نتيجة الفحص بتاريخ2026-12-04: الشجرة الكاملة للواجهة14عقدة متأثرة بحسب npm audit، منها5High و9Moderate و0Critical (كانت42:2Critical/24High/16Moderate). اختفت جميع تنبيهات Axios وVite وWebSocket والحزم التسع لسلسلة CSS المستهدفة. الباقي: @iconify/tools وextract-zip وtar؛ @imgly/background-removal وzod؛ @vue/test-utils وeditorconfig وjs-beautify؛ ومجموعات glob/minimatch/unplugin-auto-import/unplugin-vue-components/vite-plugin-pwa/workbox-build. ليست14ثغرة إنتاج مستقلة، ولم يفحص مسار كل منها بما يكفي لإعلان عدم الوصول. لا يوصى تلقائيًا بالـdowngrade الذي يقترحه audit؛ معالجة هذه الآباء منفصلة وتتطلب اختبارات الصور والمولدات وPWA. يعاد التقييم عند التغيير أو قبل2027-01-04، ولا يعد هذا إعفاءً أمنيًا دائمًا.
+
+
+## تحديث المرحلة15 —2026-12-05
+
+راجع docs/RELEASE_SAFETY.md للحالة الحالية. في الواجهة أزيل اعتماد iconify/tools غير المستخدم، وصار onnxruntime-web1.21.0 صريحًا. يبقى تنبيهZod الحالي بقرار وصول ضيق مؤرخ ومختبر في docs/NPM_AUDIT_DECISIONS.md، ولا يصنف audit كأنه صفر. لا تمديد آلي للاستثناء ولا تجاهل لحزم كاملة. في الباك إند لا استثناءaudit، وComposer وnpm بلا تنبيهات عند الفحص النهائي.

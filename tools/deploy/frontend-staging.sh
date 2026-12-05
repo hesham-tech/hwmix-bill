@@ -9,18 +9,16 @@ release="$base/releases/$revision"
 exec 9>"$base/deploy.lock"
 flock -w 300 9
 
-if [[ -L "$web" ]]; then
-    [[ "$(readlink "$web")" == "$base/current" ]] || exit 2
-elif [[ -d "$web" ]]; then
-    unexpected="$(find "$web" -mindepth 1 ! -type d ! -name default.php -print -quit)"
-    [[ -z "$unexpected" && ! -e "$base/initial-placeholder" ]] || {
-        echo 'Unrecognized staging content; refusing replacement'; exit 2;
-    }
-else
-    echo 'Expected staging web root is missing'; exit 2
-fi
+# Initial physical-directory conversion is an explicit provisioning operation.
+[[ -L "$web" && "$(readlink "$web")" == "$base/current" ]] || {
+    echo 'Expected provisioned staging symlink; refusing physical-root replacement'; exit 2;
+}
+[[ "$(realpath "$base/releases")" == "$base/releases" ]] || exit 2
+[[ ! -e "$release" && ! -L "$release" ]] || {
+    echo 'Release directory already exists; refusing to overwrite an immutable revision'; exit 2;
+}
 
-mkdir -p "$release"
+mkdir "$release"
 [[ "$(realpath "$release")" == "$release" ]] || exit 2
 tar -xzf "$base/incoming/$revision.tgz" -C "$release"
 test -s "$release/index.html"
@@ -29,35 +27,20 @@ test -s "$release/.htaccess"
 previous="$(readlink "$base/current" || true)"
 # Existing tabs can still request old hashed chunks after a deployment.
 if [[ "$previous" == "$base/releases/"* && -d "$previous/assets" ]]; then
+    [[ "$(realpath "$previous")" == "$previous" ]] || exit 2
     cp -an "$previous/assets/." "$release/assets/"
 fi
-ln -sfn "$release" "$base/current.next"
-mv -Tf "$base/current.next" "$base/current"
-first=false
-if [[ ! -L "$web" ]]; then
-    mv "$web" "$base/initial-placeholder"
-    ln -s "$base/current" "$web"
-    first=true
-fi
-
-healthy=false
-for attempt in 1 2 3 4; do
-    actual="$(curl --fail --silent --show-error --max-time 30 https://staging.hwnix.com/staging-revision.txt || true)"
-    if [[ "$actual" == "$revision" ]] && curl --fail --silent --show-error --max-time 30 https://staging.hwnix.com/ > /dev/null; then
-        healthy=true; break
-    fi
-    sleep 5
-done
-if [[ "$healthy" != true ]]; then
-    if [[ "$previous" == "$base/releases/"* && -d "$previous" ]]; then
-        ln -sfn "$previous" "$base/current.rollback"
-        mv -Tf "$base/current.rollback" "$base/current"
-        echo 'Restored previous staging frontend release'
-    elif [[ "$first" == true && "$(readlink "$web")" == "$base/current" ]]; then
-        unlink "$web"
-        mv "$base/initial-placeholder" "$web"
-        echo 'Restored initial staging placeholder'
-    fi
-    exit 1
-fi
+health_check() {
+    local actual
+    for attempt in 1 2 3 4; do
+        actual="$(curl --fail --silent --show-error --max-time 30 https://staging.hwnix.com/staging-revision.txt || true)"
+        if [[ "$actual" == "$revision" ]] && curl --fail --silent --show-error --max-time 30 https://staging.hwnix.com/ > /dev/null; then
+            return 0
+        fi
+        sleep 5
+    done
+    return 1
+}
+# This script is sent through SSH; its companion is sent in the same stream.
+switch_release
 echo "Activated staging frontend revision $revision"

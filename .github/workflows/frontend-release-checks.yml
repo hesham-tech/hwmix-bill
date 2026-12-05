@@ -1,0 +1,32 @@
+name: Frontend release checks
+on:
+  workflow_call:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Release activation and rollback fixtures
+        run: bash tools/testing/release-switch.test.sh
+
+      - name: Reject tracked secrets
+        run: python3 tools/security/scan_tracked_secrets.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install the locked dependency tree
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Audit policy regression tests
+        run: node --test tools/testing/npm-audit-gate.test.mjs
+      - name: Dependency audit with reviewed expiring reachability decision
+        run: node tools/security/npm-audit-gate.mjs
+      - name: Unit regression tests (mocked API)
+        run: npm test -- --maxWorkers=2
+      - name: Dependency security regressions (loopback fixtures)
+        run: npm run test:dependencies
